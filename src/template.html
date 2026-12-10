@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>검은사막 요리·연금 손익 계산기 (아타니스의 빛나는 그릇)</title>
 <style>
-  :root { color-scheme: light dark; --line: #8884; --soft: #8882; --good: #1a7f37; --bad: #c0392b; --accent: #2f6fde; }
+  :root { color-scheme: light dark; --line: #8884; --soft: #8882; --good: #1a7f37; --bad: #c0392b; --accent: #2f6fde; --warn: #d98200; --warnbg: #ffb3001f; }
   @media (prefers-color-scheme: dark) { :root { --good: #4cc26a; --bad: #ff7b6b; --accent: #7aa7ff; } }
   * { box-sizing: border-box; }
   body { font-family: "Malgun Gothic", "맑은 고딕", system-ui, sans-serif; margin: 0; padding: 16px; font-size: 14px; line-height: 1.5; }
@@ -23,6 +23,8 @@
   .chip { border: 1px solid var(--line); border-radius: 14px; padding: 2px 4px 2px 10px; display: inline-flex; gap: 6px; align-items: center; }
   .chip button { border: 0; background: none; padding: 0 6px; }
   .hint { opacity: .7; font-size: 12.5px; }
+  .note { margin: 8px 0; padding: 7px 11px; border-left: 4px solid var(--warn); background: var(--warnbg); border-radius: 4px; font-weight: 600; }
+  .note b { font-size: 1.08em; text-decoration: underline; }
   .sep { border-top: 1px solid var(--line); margin: 10px 0 8px; }
   .gt { font-size: 12.5px; font-weight: bold; opacity: .85; margin-bottom: 5px; }
   .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -312,9 +314,14 @@ function render() {
 
 function detail(x, N) {
   const r = x.r;
-  let h = `<b>${esc(r.name)}</b> · 1회 평균 결과물 ${r.yield}개${r.est ? '(추정: 확인된 값이 없어 기본값 사용)' : ''} · ${fmt(N)}회 제작 시 약 ${fmt(x.made)}개 → 황납 ${fmt(x.boxes)}상자(${fmt(x.impItems)}개), 거래소 ${fmt(x.mktItems)}개${x.impDays ? ` · 황납을 전부 넘기는 데 약 <b>${fmt(x.impDays)}일</b> (하루 ${fmt(Math.floor((+$('cp').value || 0) / 2))}상자)` : ''}`;
-  if (r.box) h += ` · ${esc(r.box)} (상자당 ${fmt(r.box_qty)}개, 개당 가치 ${fmt(r.box_value)})`;
-  if (r.hard && r.hard !== '없음') h += `<br>구하기 어려운 재료: ${esc(r.hard)}`;
+  let h = `<b>${esc(r.name)}</b> · 1회 평균 결과물 ${r.yield}개${r.est ? '(추정: 확인된 값이 없어 기본값 사용)' : ''} · ${fmt(N)}회 제작 시 약 ${fmt(x.made)}개 → 황납 ${fmt(x.boxes)}상자(${fmt(x.impItems)}개), 거래소 ${fmt(x.mktItems)}개`;
+  // 놓치기 쉬운 정보(황납 소요 일수, 상자 정보, 구하기 어려운 재료)는 색 띠로 따로 보여준다
+  const notes = [];
+  if (x.impDays) notes.push(`황납을 전부 넘기는 데 약 <b>${fmt(x.impDays)}일</b> (하루 ${fmt(Math.floor((+$('cp').value || 0) / 2))}상자)`);
+  if (r.box) notes.push(`${esc(r.box)} (상자당 ${fmt(r.box_qty)}개, 개당 가치 ${fmt(r.box_value)})`);
+  let noteHtml = notes.join(' · ');
+  if (r.hard && r.hard !== '없음') noteHtml += `${noteHtml ? '<br>' : ''}구하기 어려운 재료: ${esc(r.hard)}`;
+  if (noteHtml) h += `<div class="note">${noteHtml}</div>`;
   h += `<table><tr><th>재료</th><th>1회</th><th>${fmt(N)}회 필요</th><th>보유</th><th>부족</th><th>단가</th><th>부족분 구매비</th><th>단가 출처</th><th>대체 재료</th></tr>`;
   for (const t of x.mats) {
     const used = t.pick.name !== t.m.name ? ` → <b>${esc(t.pick.name)}</b> 기준` : '';
