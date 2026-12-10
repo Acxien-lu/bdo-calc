@@ -1,0 +1,27 @@
+name: 시세 갱신
+
+on:
+  schedule:
+    # 매일 03:10 (한국 시간). 깃허브는 UTC 기준이라 전날 18:10 으로 적는다.
+    - cron: "10 18 * * *"
+  workflow_dispatch: {}   # 깃허브 화면에서 손으로 바로 돌려볼 수 있게 하는 버튼
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 시세 받기
+        run: python3 scripts/fetch_prices.py
+      - name: 화면(index.html) 만들기
+        run: python3 scripts/build_html.py
+      - name: 바뀐 내용 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/prices.json index.html
+          git diff --cached --quiet || git commit -m "시세 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push
